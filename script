@@ -1,0 +1,64 @@
+#include "DFRobotDFPlayerMini.h"
+
+// Definisi Pin Komponen sesuai rakitan lu
+const int pinLDR = 34;       // Sensor Cahaya (LDR) ke D34
+const int pinTombol = 25;    // Push Button ke D25 (Kanan Bawah)
+
+// Gunakan Hardware Serial 2 untuk komunikasi ke DFPlayer (RX2=D16, TX2=D17)
+HardwareSerial mySoftwareSerial(2);
+DFRobotDFPlayerMini myDFPlayer;
+
+int nilaiThreshold = 1500;   // Batas sensor laser. Kalau drop di bawah ini, alarm bunyi.
+bool alarmAktif = false;     // Mengunci status alarm
+
+void setup() {
+  Serial.begin(115200);
+  
+  // Inisialisasi Serial ESP32 ke DFPlayer: RX=D16, TX=D17
+  mySoftwareSerial.begin(9600, SERIAL_8N1, 16, 17); 
+
+  pinMode(pinLDR, INPUT);
+  pinMode(pinTombol, INPUT); // Membaca push button dengan pull-down resistor 10k lu
+  
+  Serial.println(F("Menginisialisasi DFPlayer Mini..."));
+  
+  // Cek apakah DFPlayer terbaca dengan benar
+  if (!myDFPlayer.begin(mySoftwareSerial)) {
+    Serial.println(F("ERROR: DFPlayer tidak terdeteksi! Periksa MicroSD atau kabel TX/RX."));
+    while(true); // Stop di sini kalau beneran gagal
+  }
+  
+  Serial.println(F("DFPlayer Mini Berhasil Aktif!"));
+  myDFPlayer.volume(25); // Atur volume (Skala 0 - 30)
+}
+
+void loop() {
+  int nilaiLDR = analogRead(pinLDR);
+  int statusTombol = digitalRead(pinTombol);
+
+  // Tampilkan data di Serial Monitor buat debugging
+  Serial.print("Nilai LDR: ");
+  Serial.print(nilaiLDR);
+  Serial.print(" | Status Tombol: ");
+  Serial.println(statusTombol);
+
+  // 1. JIKA LASER TERPOTONG & ALARM BELUM AKTIF
+  // Sekali terpotong, alarm langsung ngunci (alarmAktif = true) dan muter lagu looping
+  if (nilaiLDR < nilaiThreshold && !alarmAktif) {
+    Serial.println(F("WASPADA! Sinar Laser Terpotong! Alarm Mengunci dan Menyala!"));
+    myDFPlayer.loop(1); // Putar file 0001.mp3 terus-menerus
+    alarmAktif = true;
+    delay(500); // Jeda pengaman agar stabil
+  }
+
+  // 2. JIKA TOMBOL RESET DIPENCET & ALARM LAGI AKTIF
+  // Satu-satunya cara mematikan suara adalah lewat kondisi ini
+  if (statusTombol == HIGH && alarmAktif) {
+    Serial.println(F("Tombol Reset Ditekan. Mematikan Suara Alarm..."));
+    myDFPlayer.stop(); // Matikan suara alarm
+    alarmAktif = false; // Buka kunci alarm, kembali ke mode siaga
+    delay(500); // Debounce delay agar tidak terbaca ganda
+  }
+
+  delay(100);
+}
