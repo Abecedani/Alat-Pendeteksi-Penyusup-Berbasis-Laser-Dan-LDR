@@ -1,6 +1,6 @@
   # Alat-Pendeteksi-Penyusup-Berbasis-Laser-Dan-LDR
-KOMPONEN :
-    ESP32 NodeMCU (Board Mikrokontroler Utama)
+KOMPONEN : </br>
+    ESP32 NodeMCU (Board Mikrokontroler Utama) 
     DFPlayer Mini (Modul MP3 Player)
     Sensor LDR (Light Dependent Resistor / Sensor Cahaya)
     Push Button 4 Kaki (Sakelar Reset)
